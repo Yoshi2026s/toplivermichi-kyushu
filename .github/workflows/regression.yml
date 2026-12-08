@@ -17,9 +17,17 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run build:check
       - run: npm test
-  mobile:
+  mobile_suite:
+    name: mobile suite (${{ matrix.suite }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each test step below belongs to exactly one suite.
+        suite: [world-map, screens, pets-battle, title-audio]
+    env:
+      MOBILE_BROWSER: chromium
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
@@ -27,138 +35,106 @@ jobs:
           node-version: '24'
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:mobile
+      - if: matrix.suite == 'world-map'
+        run: npm run test:mobile
+      - if: matrix.suite == 'world-map'
+        run: node scripts/test-world-audio.mjs
+      - if: matrix.suite == 'world-map'
+        run: node scripts/test-world-save.mjs
+      - if: matrix.suite == 'world-map'
+        run: node scripts/test-world-walking-route.mjs
+      - if: matrix.suite == 'world-map'
+        run: node scripts/test-world-route-cues.mjs
+      - if: matrix.suite == 'world-map'
+        run: node scripts/test-world-polish.mjs
+      - if: matrix.suite == 'world-map'
+        run: node scripts/test-world-ui.mjs
+      - if: matrix.suite == 'world-map'
+        run: node scripts/test-map-ui.mjs
+      - if: matrix.suite == 'world-map'
+        run: node scripts/test-map-visibility.mjs
+      - if: matrix.suite == 'world-map'
+        run: node scripts/test-smooth-runtime.mjs
+      - if: matrix.suite == 'world-map'
+        run: node scripts/test-controls-navigation.mjs
+      - if: matrix.suite == 'screens'
+        run: node scripts/test-followup-ui.mjs
+      - if: matrix.suite == 'screens'
+        run: node scripts/test-review-actions-ui.mjs
+      - if: matrix.suite == 'screens'
+        run: node scripts/test-mobile-copy.mjs
+      - if: matrix.suite == 'screens'
+        run: node scripts/test-list-search-ui.mjs
+      - if: matrix.suite == 'screens'
+        run: node scripts/test-mobile-facilities-ui.mjs
+      - if: matrix.suite == 'screens'
+        run: node scripts/test-menu-return.mjs
+      - if: matrix.suite == 'screens'
+        run: node scripts/test-screen-clarity.mjs
+      - if: matrix.suite == 'screens'
+        run: node scripts/test-mobile-usability.mjs
+      - if: matrix.suite == 'screens'
+        run: node scripts/test-photo-layout.mjs
+      - if: matrix.suite == 'pets-battle'
+        run: node scripts/test-pet-battle-fix-ui.mjs
+      - if: matrix.suite == 'pets-battle'
+        run: node scripts/test-pet-ground.mjs
+      - if: matrix.suite == 'pets-battle'
+        run: node scripts/test-pet-complete-ui.mjs
+      - if: matrix.suite == 'screens'
+        run: node scripts/test-queued-mobile-ui.mjs
+      - if: matrix.suite == 'pets-battle'
+        run: node scripts/test-result-overview.mjs
+      - if: matrix.suite == 'pets-battle'
+        run: node scripts/test-result-reading.mjs
+      - if: matrix.suite == 'pets-battle'
+        run: npm run test:battle-ui
+      - if: matrix.suite == 'pets-battle'
+        run: node scripts/test-illustrated-ui.mjs
+      - if: matrix.suite == 'title-audio'
+        run: node scripts/test-title.mjs
+      - if: matrix.suite == 'title-audio'
+        run: node scripts/test-title-autoplay.mjs
+      - if: matrix.suite == 'title-audio'
+        run: node scripts/test-title-music.mjs
+      - if: matrix.suite == 'title-audio'
+        run: node scripts/test-title-focus.mjs
+      - if: matrix.suite == 'title-audio'
+        run: node scripts/test-title-volume-state.mjs
+      - if: matrix.suite == 'title-audio'
+        run: node scripts/test-jingle-pause.mjs
+      - if: matrix.suite == 'title-audio'
+        run: node scripts/test-sound-comfort.mjs
+      - if: matrix.suite == 'title-audio'
+        run: node scripts/test-settings-continuity.mjs
+      - if: matrix.suite == 'title-audio'
+        run: node scripts/test-effect-balance.mjs
+      - if: matrix.suite == 'screens'
+        run: node scripts/test-ui-feedback.mjs
+      - if: matrix.suite == 'title-audio'
+        run: node scripts/test-audio-render.mjs
+      - if: matrix.suite == 'title-audio'
+        run: node scripts/test-music.mjs
+      - if: matrix.suite == 'world-map'
+        run: node scripts/test-world-backgrounds.mjs
+      - if: matrix.suite == 'world-map'
+        run: node scripts/test-regional-towns.mjs
+      # The marker keeps every archive rooted at .task, even if a suite stops early.
+      - name: Record suite in artifact
+        if: always()
         env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-world-audio.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-world-save.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-world-walking-route.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-world-route-cues.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-world-polish.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-world-ui.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-map-ui.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-map-visibility.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-smooth-runtime.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-controls-navigation.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-followup-ui.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-review-actions-ui.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-mobile-copy.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-list-search-ui.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-mobile-facilities-ui.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-menu-return.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-screen-clarity.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-mobile-usability.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-photo-layout.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-pet-battle-fix-ui.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-pet-ground.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-pet-complete-ui.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-queued-mobile-ui.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-result-overview.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-result-reading.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: npm run test:battle-ui
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-illustrated-ui.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-title.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-title-autoplay.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-title-music.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-title-focus.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-title-volume-state.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-jingle-pause.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-sound-comfort.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-settings-continuity.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-effect-balance.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-ui-feedback.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-audio-render.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-music.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-world-backgrounds.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-regional-towns.mjs
-        env:
-          MOBILE_BROWSER: chromium
+          SUITE: ${{ matrix.suite }}
+        run: |
+          mkdir -p .task
+          printf '%s\n' "$SUITE" > ".task/mobile-suite-$SUITE.txt"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
-          name: mobile-emulation
+          name: mobile-emulation-${{ matrix.suite }}
+          overwrite: true
           include-hidden-files: true
           path: |
+            .task/mobile-suite-*.txt
             .task/mobile-facilities/*.png
             .task/mobile-facilities/report.json
             .task/focus-visibility/*.png
@@ -244,6 +220,18 @@ jobs:
             .task/mobile/reports/run-*/*.json
             .task/mobile/reports/run-*/*.png
           if-no-files-found: ignore
+
+  # Branch protection requires this exact check name.
+  mobile:
+    needs: mobile_suite
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Require all mobile suites to pass
+        env:
+          SUITES_RESULT: ${{ needs.mobile_suite.result }}
+        run: test "$SUITES_RESULT" = success
   focus:
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -3,6 +3,10 @@ on:
   pull_request:
   push:
     branches: [main]
+# Only a newer revision of the same PR can replace a running check.
+concurrency:
+  group: regression-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('push-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
@@ -34,10 +38,10 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps --only-shell chromium
       - if: matrix.suite == 'world-map'
         run: npm run test:mobile
-      - if: matrix.suite == 'world-map'
+      - if: matrix.suite == 'title-audio'
         run: node scripts/test-world-audio.mjs
       - if: matrix.suite == 'world-map'
         run: node scripts/test-world-save.mjs
@@ -109,7 +113,7 @@ jobs:
         run: node scripts/test-settings-continuity.mjs
       - if: matrix.suite == 'title-audio'
         run: node scripts/test-effect-balance.mjs
-      - if: matrix.suite == 'screens'
+      - if: matrix.suite == 'title-audio'
         run: node scripts/test-ui-feedback.mjs
       - if: matrix.suite == 'title-audio'
         run: node scripts/test-audio-render.mjs
@@ -232,61 +236,65 @@ jobs:
         env:
           SUITES_RESULT: ${{ needs.mobile_suite.result }}
         run: test "$SUITES_RESULT" = success
-  focus:
+  focus_suite:
+    name: focus suite (${{ matrix.suite }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [navigation, progression]
+    env:
+      MOBILE_BROWSER: chromium
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
-      - run: node scripts/test-focus-visibility.mjs
+      - run: npx playwright install --with-deps --only-shell chromium
+      - if: matrix.suite == 'navigation'
+        run: node scripts/test-focus-visibility.mjs
+      - if: matrix.suite == 'navigation'
+        run: node scripts/test-command-groups.mjs
+      - if: matrix.suite == 'navigation'
+        run: node scripts/test-notice-input.mjs
+      - if: matrix.suite == 'navigation'
+        run: node scripts/test-readonly-clarity.mjs
+      - if: matrix.suite == 'progression'
+        run: node scripts/test-equipment-currency.mjs
+      - if: matrix.suite == 'progression'
+        run: node scripts/test-auto-equipment.mjs
+      - if: matrix.suite == 'progression'
+        run: node scripts/test-recent-queues.mjs
+      - if: matrix.suite == 'progression'
+        run: node scripts/test-equipment-pet-search.mjs
+      - if: matrix.suite == 'navigation'
+        run: node scripts/test-status-jobs.mjs
+      - if: matrix.suite == 'navigation'
+        run: node scripts/test-status-impact.mjs
+      - if: matrix.suite == 'navigation'
+        run: node scripts/test-status-usability.mjs
+      - if: matrix.suite == 'progression'
+        run: node scripts/test-status-peer.mjs
+      - if: matrix.suite == 'progression'
+        run: node scripts/test-status-preparation.mjs
+      # Keep the artifact rooted at .task even after an early test failure.
+      - name: Record suite in artifact
+        if: always()
         env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-command-groups.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-notice-input.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-readonly-clarity.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-equipment-currency.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-auto-equipment.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-recent-queues.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-equipment-pet-search.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-status-jobs.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-status-impact.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-status-usability.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-status-peer.mjs
-        env:
-          MOBILE_BROWSER: chromium
-      - run: node scripts/test-status-preparation.mjs
-        env:
-          MOBILE_BROWSER: chromium
+          SUITE: ${{ matrix.suite }}
+        run: |
+          mkdir -p .task
+          printf '%s\n' "$SUITE" > ".task/focus-suite-$SUITE.txt"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
-          name: focus-visibility
+          name: focus-visibility-${{ matrix.suite }}
+          overwrite: true
           include-hidden-files: true
           path: |
+            .task/focus-suite-*.txt
             .task/focus-visibility/
             .task/command-groups/
             .task/notice-input/
@@ -301,3 +309,15 @@ jobs:
             .task/status-preparation/
             .task/status-peer/
           if-no-files-found: ignore
+
+  # Branch protection requires this exact check name.
+  focus:
+    needs: focus_suite
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Require all focus suites to pass
+        env:
+          SUITES_RESULT: ${{ needs.focus_suite.result }}
+        run: test "$SUITES_RESULT" = success

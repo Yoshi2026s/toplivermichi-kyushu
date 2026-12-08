@@ -15,3 +15,4 @@ Codex と Claude Code は、この `AGENTS.md` を共通ルールの正本とし
 - Node.js 24 で `npm ci --ignore-scripts --no-audit --no-fund`、`npm run build:check`、`npm test` を実行する。スマホの操作に触れたときは [モバイル検証手順](docs/MOBILE_TESTING.md) も参照する。
 - `main` 宛てのPRで GitHub の自動マージ（squash）を有効にする。必須チェック `regression`、`mobile`、`focus` の成功とマージを確認し、GitHub Pages でゲームの主要操作を確認する。
 - `mobile` は4組のブラウザー検査の合否をまとめる。失敗の詳細は該当する `mobile suite` ジョブのログと `mobile-emulation-<組名>` にある。診断ファイルを一括取得するときは `gh run download <実行ID> -p 'mobile-emulation-*' -D <保存先>` を使う。
+- `focus` は2組の検査の合否をまとめる。詳細は `focus suite` ジョブのログと `focus-visibility-<組名>` にある。PRにコミットを追加すると同じPRの途中の旧検査が取り消される。レビュー・マージ前は最新のHEADのチェックを確認し、マージ後は `main` のマージコミットに対する検査を追う。

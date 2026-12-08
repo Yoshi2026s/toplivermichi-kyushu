@@ -24,6 +24,10 @@ jobs:
   mobile_suite:
     name: mobile suite (${{ matrix.suite }})
     runs-on: ubuntu-latest
+    # Keep the image version in sync with the Playwright version in package-lock.json.
+    container: &playwright_container
+      image: mcr.microsoft.com/playwright:v1.62.1-resolute@sha256:aebd85bce8056dcdc2269853fd94ea432b6a201da4f0ef125b509489ecd52ddb
+      options: --user 1001 --shm-size=2g --init
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -38,7 +42,6 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npx playwright install --with-deps --only-shell chromium
       - if: matrix.suite == 'world-map'
         run: npm run test:mobile
       - if: matrix.suite == 'title-audio'
@@ -239,7 +242,8 @@ jobs:
   focus_suite:
     name: focus suite (${{ matrix.suite }})
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    container: *playwright_container
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -252,7 +256,6 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npx playwright install --with-deps --only-shell chromium
       - if: matrix.suite == 'navigation'
         run: node scripts/test-focus-visibility.mjs
       - if: matrix.suite == 'navigation'
